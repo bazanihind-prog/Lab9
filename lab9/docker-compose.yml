@@ -1,0 +1,43 @@
+# Lab Injection — Hack and Fix (GI2)
+# Appli volontairement vulnérable. À n'utiliser QUE dans ce lab, en local.
+services:
+
+  db:
+    build: ./db
+    container_name: injlab-db
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+    ports:
+      - "3307:3306"
+    networks: [labnet]
+
+  web:
+    build: ./web
+    container_name: injlab-web
+    depends_on: [db]
+    ports:
+      - "8080:80"     # http://localhost:8080  -> l'appli
+      - "2222:22"     # ssh -p 2222 user@localhost -> cible du brute force
+    networks: [labnet]
+
+  attaquant:
+    build: ./attaquant
+    container_name: injlab-attaquant
+    ports:
+      - "8081:80"     # http://localhost:8081/cookies.php -> cookies récoltés
+    networks: [labnet]
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: injlab-pma
+    depends_on: [db]
+    environment:
+      PMA_HOST: db
+      UPLOAD_LIMIT: 64M
+    ports:
+      - "8082:80"     # http://localhost:8082  (root / rootpass)
+    networks: [labnet]
+
+networks:
+  labnet:
+    driver: bridge
